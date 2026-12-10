@@ -1,5 +1,7 @@
+
 package com.salvador.medicos.service;
 
+import com.salvador.commons.clients.CitaClient;
 import com.salvador.commons.dto.medicos.MedicoRequest;
 import com.salvador.commons.dto.medicos.MedicoResponse;
 import com.salvador.commons.enums.DisponibilidadMedico;
@@ -27,6 +29,8 @@ public class MedicoServiceImpl implements MedicoService {
 
     private final MedicoMapper medicoMapper;
 
+    private final CitaClient citaClient;
+
     @Override
     @Transactional(readOnly = true)
     public List<MedicoResponse> listar() {
@@ -40,6 +44,7 @@ public class MedicoServiceImpl implements MedicoService {
     @Override
     @Transactional(readOnly = true)
     public MedicoResponse obtenerPorId(Long id) {
+
         return medicoMapper.entidadAResponse(obtenerMedicoActivoPorId(id));
     }
 
@@ -54,7 +59,6 @@ public class MedicoServiceImpl implements MedicoService {
                         "Médico sin estado no encontrado con id: " + id)
         ));
     }
-
 
     @Override
     public MedicoResponse registrar(MedicoRequest request) {
@@ -76,11 +80,12 @@ public class MedicoServiceImpl implements MedicoService {
         return medicoMapper.entidadAResponse(medico);
     }
 
-
     @Override
     public MedicoResponse actualizar(MedicoRequest request, Long id) {
 
         Medico medico = obtenerMedicoActivoPorId(id);
+
+        validarMedicoSinCitasBloqueantes(id);
 
         validarCambiosUnicos(request, id);
 
@@ -104,29 +109,46 @@ public class MedicoServiceImpl implements MedicoService {
         return medicoMapper.entidadAResponse(medico);
     }
 
-
     @Override
-    public void actualizarDisponibilidadMedico(Long idMedico, Long idDisponibilidad) {
+    public void actualizarDisponibilidadMedico(
+            Long idMedico, Long idDisponibilidad) {
 
         Medico medico = obtenerMedicoActivoPorId(idMedico);
-
-        log.info("Actualizando disponibilidad del médico activo con id: {}", idMedico);
 
         DisponibilidadMedico nuevaDisponibilidad = DisponibilidadMedico
                 .obtenerDisponibilidadPorCodigo(idDisponibilidad);
 
-        DisponibilidadMedico disponibilidadAnterior = medico.getDisponibilidad();
+        if (citaClient.medicoTieneCitasActivas(idMedico))
+            throw new ConflictoException(
+                    "No se puede cambiar la disponibilidad del médico porque tiene citas activas");
 
         medico.actualizarDisponibilidad(nuevaDisponibilidad);
 
-        log.info("Disponibilidad del médico activo con id {} cambió de {} a {}",
-                idMedico, disponibilidadAnterior, nuevaDisponibilidad);
+        log.info("Disponibilidad del médico con id {} actualizada manualmente",
+                idMedico);
+    }
+
+    @Override
+    public void actualizarDisponibilidadAutomatica(
+            Long idMedico, Long idDisponibilidad) {
+
+        Medico medico = obtenerMedicoActivoPorId(idMedico);
+
+        DisponibilidadMedico nuevaDisponibilidad = DisponibilidadMedico
+                .obtenerDisponibilidadPorCodigo(idDisponibilidad);
+
+        medico.actualizarDisponibilidad(nuevaDisponibilidad);
+
+        log.info("Disponibilidad del médico con id {} actualizada automáticamente",
+                idMedico);
     }
 
     @Override
     public void eliminar(Long id) {
 
         Medico medico = obtenerMedicoActivoPorId(id);
+
+        validarMedicoSinCitasBloqueantes(id);
 
         log.info("Eliminando al médico activo con id: {}", id);
 
@@ -143,7 +165,16 @@ public class MedicoServiceImpl implements MedicoService {
 
         return medicoRepository.findByIdAndEstadoRegistro(id, EstadoRegistro.ACTIVO)
                 .orElseThrow(() -> new RecursoNoEncontradoException(
-                        "Médico sin estado no encontrado con id: " + id));
+                        "Médico activo no encontrado con id: " + id));
+    }
+
+    private void validarMedicoSinCitasBloqueantes(Long id) {
+
+        log.info("Validando citas bloqueantes del médico con id: {}", id);
+
+        if (citaClient.medicoTieneCitasBloqueantes(id))
+            throw new ConflictoException(
+                    "El médico no puede actualizarse o eliminarse porque tiene citas confirmadas o en curso");
     }
 
     private void validarDatosUnicos(MedicoRequest request) {
@@ -162,24 +193,24 @@ public class MedicoServiceImpl implements MedicoService {
             throw new ConflictoException(
                     "Ya existe un médico activo registrado con el teléfono: " + request.telefono());
 
-        log.info("Validando cédula profesional único...");
+        log.info("Validando cédula profesional única...");
 
         if (medicoRepository.existsByCedulaProfesionalIgnoreCaseAndEstadoRegistro(
                 request.cedulaProfesional().trim(), EstadoRegistro.ACTIVO))
             throw new ConflictoException(
-                    "Ya existe un médico activo registrado con el cédula profesional: " + request.cedulaProfesional());
+                    "Ya existe un médico activo registrado con la cédula profesional: " + request.cedulaProfesional());
     }
 
     private void validarCambiosUnicos(MedicoRequest request, Long id) {
 
-        log.info("Validando cambio en email única...");
+        log.info("Validando cambio en email único...");
 
         if (medicoRepository.existsByEmailIgnoreCaseAndEstadoRegistroAndIdNot(
                 request.email().trim(), EstadoRegistro.ACTIVO, id))
             throw new ConflictoException(
                     "Ya existe un médico activo registrado con el email: " + request.email());
 
-        log.info("Validando cambio en teléfono única...");
+        log.info("Validando cambio en teléfono único...");
 
         if (medicoRepository.existsByTelefonoAndEstadoRegistroAndIdNot(
                 request.telefono().trim(), EstadoRegistro.ACTIVO, id))
@@ -191,7 +222,6 @@ public class MedicoServiceImpl implements MedicoService {
         if (medicoRepository.existsByCedulaProfesionalIgnoreCaseAndEstadoRegistroAndIdNot(
                 request.cedulaProfesional().trim(), EstadoRegistro.ACTIVO, id))
             throw new ConflictoException(
-                    "Ya existe un médico activo registrado con el cédula profesional: " + request.cedulaProfesional());
+                    "Ya existe un médico activo registrado con la cédula profesional: " + request.cedulaProfesional());
     }
 }
-

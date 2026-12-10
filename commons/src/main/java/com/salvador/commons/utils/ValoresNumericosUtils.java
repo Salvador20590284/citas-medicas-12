@@ -71,8 +71,7 @@ public final class ValoresNumericosUtils {
     public static void validarLongPositivo(Long numero, String mensaje) {
 
         validarNumeroRequerido(numero, mensaje);
-
-        if (numero < 0)
+        if (numero <= 0)
             throw new DatoInvalidoException(mensaje);
     }
 

@@ -34,6 +34,20 @@ public class MedicoController extends CrudController<MedicoRequest, MedicoRespon
         return ResponseEntity.ok(service.obtenerMedicoPorIdSinEstado(id));
     }
 
+    @PutMapping("/interno/{idMedico}/disponibilidad/{idDisponibilidad}")
+    @Operation(summary = "Actualizar disponibilidad automática desde Citas")
+    public ResponseEntity<Void> actualizarDisponibilidadAutomatica(
+            @PathVariable("idMedico")
+            @Positive(message = "El idMedico debe ser positivo") Long idMedico,
+            @PathVariable("idDisponibilidad")
+            @Positive(message = "El idDisponibilidad debe ser positivo") Long idDisponibilidad) {
+
+        service.actualizarDisponibilidadAutomatica(
+                idMedico, idDisponibilidad);
+
+        return ResponseEntity.noContent().build();
+    }
+
     @PutMapping("/{idMedico}/disponibilidad/{idDisponibilidad}")
     @Operation(summary = "Actualizar disponibilidad del médico " +
             "(no es endpoint libre, debe gestionarlo el sistema de Citas)")

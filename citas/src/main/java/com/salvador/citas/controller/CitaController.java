@@ -1,3 +1,4 @@
+
 package com.salvador.citas.controller;
 
 import com.salvador.citas.dto.CitaRequest;
@@ -12,9 +13,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Positive;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @Tag(name = "API Citas", description = "Métodos para la gestión de citas")
@@ -40,6 +39,35 @@ public class CitaController extends CrudController<CitaRequest, CitaResponse, Ci
             @PathVariable @Positive(message = "El idEstado debe ser positivo") Long idEstado) {
 
         service.actualizarEstadoCita(idCita, idEstado);
+
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/paciente/{id}/citas-bloqueantes")
+    @Operation(summary = "Verificar si el paciente tiene citas bloqueantes")
+    public ResponseEntity<Boolean> pacienteTieneCitasBloqueantes(
+            @PathVariable @Positive(message = "El ID debe ser positivo") Long id) {
+
+        return ResponseEntity.ok(
+                service.pacienteTieneCitasBloqueantes(id));
+    }
+
+    @GetMapping("/medico/{id}/citas-bloqueantes")
+    @Operation(summary = "Verificar si el médico tiene citas bloqueantes")
+    public ResponseEntity<Boolean> medicoTieneCitasBloqueantes(
+            @PathVariable @Positive(message = "El ID debe ser positivo") Long id) {
+
+        return ResponseEntity.ok(
+                service.medicoTieneCitasBloqueantes(id));
+    }
+
+    @GetMapping("/medico/{id}/citas-activas")
+    @Operation(summary = "Verificar si el médico tiene citas activas")
+    public ResponseEntity<Boolean> medicoTieneCitasActivas(
+            @PathVariable("id")
+            @Positive(message = "El ID debe ser positivo") Long id) {
+
+        return ResponseEntity.ok(
+                service.medicoTieneCitasActivas(id));
     }
 }

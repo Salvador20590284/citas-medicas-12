@@ -1,3 +1,4 @@
+
 package com.salvador.citas.entity;
 
 import com.salvador.citas.enums.EstadoCita;
@@ -10,6 +11,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 
 @Entity
 @Table(name = "CITAS")
@@ -44,40 +46,63 @@ public class Cita {
     @Enumerated(EnumType.STRING)
     private EstadoRegistro estadoRegistro;
 
-    private void validarNoEliminada(){
-        if(this.estadoRegistro == EstadoRegistro.ELIMINADO)
-            throw new ConflictoException("La cita ya esta eliminada");
+    private void validarNoEliminada() {
+        if (this.estadoRegistro == EstadoRegistro.ELIMINADO)
+            throw new ConflictoException("La cita ya está eliminada");
     }
 
-    private static void validarId(Long id, String campo){
-        ValoresNumericosUtils.validarLongPositivo(id,
-                "El id del" + campo + "es requerido y debe ser positivo");
+    private static void validarId(Long id, String campo) {
+
+        String mensaje = "El id del " + campo +
+                " es requerido y debe ser positivo";
+
+        ValoresNumericosUtils.validarLongPositivo(id, mensaje);
+
+        if (id == 0)
+            throw new DatoInvalidoException(mensaje);
     }
 
-    private static void validarFecha(LocalDateTime fechaCita){
-        if(fechaCita == null || !fechaCita.isAfter(LocalDateTime.now()))
-            throw new DatoInvalidoException("La fecha de la cita es requerida y debe ser futura");
+    private static void validarFecha(LocalDateTime fechaCita) {
+
+        if (fechaCita == null ||
+                fechaCita.isBefore(LocalDateTime.now()
+                        .truncatedTo(ChronoUnit.MINUTES)))
+            throw new DatoInvalidoException(
+                    "La fecha de la cita es requerida y debe ser presente o futura");
     }
 
     public static void validarDatos(
-            Long idPaciente,Long idMedico,
-            LocalDateTime fechaCita, String sintomas){
-        validarId(idPaciente,"paciente");
-        validarId(idMedico,"medico");
+            Long idPaciente, Long idMedico,
+            LocalDateTime fechaCita, String sintomas) {
+
+        validarId(idPaciente, "paciente");
+        validarId(idMedico, "médico");
         validarFecha(fechaCita);
 
-        StringCustomUtils.validarTamanio(sintomas, 20, 500,
-        "Los sintomas son requeridos y deben ser entre 20 y 500 caracteres");
-
+        StringCustomUtils.validarTamanio(
+                sintomas == null ? null : sintomas.trim(),
+                20, 500,
+                "Los síntomas son requeridos y deben contener entre 20 y 500 caracteres");
     }
 
-    private void validarEliminacionPermitida(){
+    private void validarEliminacionPermitida() {
+
         validarNoEliminada();
+
+        if (!estadoCita.isEliminable())
+            throw new ConflictoException(
+                    "La cita con estado " + estadoCita +
+                            " no puede eliminarse");
     }
 
     private void validarActualizacionPermitida() {
 
         validarNoEliminada();
+
+        if (!estadoCita.isActualizable())
+            throw new ConflictoException(
+                    "La cita con estado " + estadoCita +
+                            " no puede actualizarse");
     }
 
     public void actualizar(
@@ -96,10 +121,17 @@ public class Cita {
 
     public void actualizarEstadoCita(EstadoCita nuevoEstado) {
 
-        validarActualizacionPermitida();
+        validarNoEliminada();
 
         if (nuevoEstado == null)
-            throw new DatoInvalidoException("El nuevo estado de la cita es requerido");
+            throw new DatoInvalidoException(
+                    "El nuevo estado de la cita es requerido");
+
+        if (!estadoCita.puedeCambiarA(nuevoEstado))
+            throw new ConflictoException(
+                    "La cita con estado " + estadoCita +
+                            " solo puede cambiar a " +
+                            estadoCita.puedeCambiar());
 
         this.estadoCita = nuevoEstado;
     }

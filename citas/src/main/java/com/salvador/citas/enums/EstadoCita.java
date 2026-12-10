@@ -1,6 +1,9 @@
+
 package com.salvador.citas.enums;
 
+import java.util.EnumSet;
 import java.util.Objects;
+import java.util.Set;
 
 import com.salvador.commons.exceptions.DatoInvalidoException;
 import com.salvador.commons.utils.ValoresNumericosUtils;
@@ -11,25 +14,63 @@ import lombok.RequiredArgsConstructor;
 @Getter
 public enum EstadoCita {
 
-    PENDIENTE(1L,"Pendiente de confirmar"),
-    CONFIRMADA(2L,"Confirmada por el paciente"),
-    EN_CURSO(3L,"Paciente llego a su cita"),
-    FINALIZADA(4L,"Cita finalizada"),
-    CANCELADA(5L,"Cita cancelada");
+    PENDIENTE(1L, "Pendiente de confirmar", true, true) {
+        @Override
+        public Set<EstadoCita> puedeCambiar() {
+            return EnumSet.of(CONFIRMADA, CANCELADA);
+        }
+    },
+    CONFIRMADA(2L, "Confirmada por el paciente", true, false) {
+        @Override
+        public Set<EstadoCita> puedeCambiar() {
+            return EnumSet.of(EN_CURSO, CANCELADA);
+        }
+    },
+    EN_CURSO(3L, "Paciente llegó a su cita", false, false) {
+        @Override
+        public Set<EstadoCita> puedeCambiar() {
+            return EnumSet.of(FINALIZADA);
+        }
+    },
+    FINALIZADA(4L, "Cita finalizada", false, true) {
+        @Override
+        public Set<EstadoCita> puedeCambiar() {
+            return Set.of();
+        }
+    },
+    CANCELADA(5L, "Cita cancelada", false, true) {
+        @Override
+        public Set<EstadoCita> puedeCambiar() {
+            return Set.of();
+        }
+    };
 
     private final Long codigo;
 
     private final String descripcion;
 
-    public static EstadoCita obtenerEstadoCitaPorCodigo(Long codigo){
+    private final boolean actualizable;
 
-        ValoresNumericosUtils.validarLongPositivo(codigo,"El codigo es requerido y debe ser positivo");
+    private final boolean eliminable;
 
-        for (EstadoCita e: values()){
-            if(Objects.equals(e.codigo, codigo)){
+    public abstract Set<EstadoCita> puedeCambiar();
+
+    public boolean puedeCambiarA(EstadoCita estadoCita) {
+        return estadoCita != null && puedeCambiar().contains(estadoCita);
+    }
+
+    public static EstadoCita obtenerEstadoCitaPorCodigo(Long codigo) {
+
+        ValoresNumericosUtils.validarLongPositivo(
+                codigo, "El código es requerido y debe ser positivo");
+
+        for (EstadoCita e : values()) {
+            if (Objects.equals(e.codigo, codigo)) {
                 return e;
             }
         }
-        throw new DatoInvalidoException("Codigo de cita no valido:"+codigo);
+
+        throw new DatoInvalidoException(
+                "Código de cita no válido: " + codigo);
     }
 }

@@ -8,24 +8,34 @@ spring:
     gateway:
       server:
         webflux:
+          x-forwarded:
+            prefix-enable: true
           routes:
-            # ---------- RUTA 1: hacia servicio-a ----------
+            # ---------- RUTA 1: hacia medicos ----------
             # El contexto público (/api) lo pone el Gateway; servicio-a solo conoce /saludo
-            - id: ruta-servicioa
-              uri: lb://servicioa
+            - id: ruta-medicos
+              uri: lb://medicos
               predicates:
-                - Path=/api/saludo/**
+                - Path=/api/medicos/**
               filters:
-                - StripPrefix=1
+                - StripPrefix=2
 
-            # ---------- RUTA 2 (opcional): hacia servicio-b ----------
-            - id: ruta-serviciob
-              uri: lb://serviciob
+            # ---------- RUTA 2 (opcional): hacia citas ----------
+            - id: ruta-citas
+              uri: lb://citas
               predicates:
-                - Path=/api/mensaje/**
+                - Path=/api/citas/**
               filters:
-                - StripPrefix=1
-
+                - StripPrefix=2
+            # ---------- RUTA 3 (opcional): hacia pacientes ----------
+            - id: ruta-paciente
+              uri: lb://paciente
+              predicates:
+                - Path=/api/paciente/**
+              filters:
+                - StripPrefix=2
+    loadbalancer:
+      enabled: true
 eureka:
   client:
     service-url:
