@@ -1,5 +1,7 @@
+
 package com.salvador.paciente.service;
 
+import com.salvador.commons.clients.CitaClient;
 import com.salvador.commons.dto.pacientes.PacienteRequest;
 import com.salvador.commons.dto.pacientes.PacienteResponse;
 import com.salvador.commons.enums.EstadoRegistro;
@@ -24,6 +26,8 @@ public class PacienteServiceImpl implements PacienteService {
     private final PacienteRepository pacienteRepository;
 
     private final PacienteMapper pacienteMapper;
+
+    private final CitaClient citaClient;
 
     @Override
     @Transactional(readOnly = true)
@@ -75,6 +79,8 @@ public class PacienteServiceImpl implements PacienteService {
 
         Paciente paciente = obtenerPacienteActivoPorId(id);
 
+        validarPacienteSinCitasBloqueantes(id);
+
         validarCambiosUnicos(request, id);
 
         log.info("Actualizando paciente activo con id: {}", id);
@@ -102,6 +108,8 @@ public class PacienteServiceImpl implements PacienteService {
 
         Paciente paciente = obtenerPacienteActivoPorId(id);
 
+        validarPacienteSinCitasBloqueantes(id);
+
         log.info("Eliminando al paciente activo con id: {}", id);
 
         paciente.eliminar();
@@ -118,6 +126,15 @@ public class PacienteServiceImpl implements PacienteService {
         return pacienteRepository.findByIdAndEstadoRegistro(id, EstadoRegistro.ACTIVO)
                 .orElseThrow(() -> new RecursoNoEncontradoException(
                         "Paciente activo no encontrado con id: " + id));
+    }
+
+    private void validarPacienteSinCitasBloqueantes(Long id) {
+
+        log.info("Validando citas bloqueantes del paciente con id: {}", id);
+
+        if (citaClient.pacienteTieneCitasBloqueantes(id))
+            throw new ConflictoException(
+                    "El paciente no puede actualizarse o eliminarse porque tiene citas confirmadas o en curso");
     }
 
     private void validarDatosUnicos(PacienteRequest request) {

@@ -2,8 +2,15 @@ package com.salvador.citas;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.cloud.openfeign.EnableFeignClients;
 
-@SpringBootApplication
+@SpringBootApplication(scanBasePackages = {
+        "com.salvador.citas",
+        "com.salvador.commons"
+})
+@EnableFeignClients(basePackages = {
+        "com.salvador.commons.clients"
+})
 public class CitasApplication {
 
 	public static void main(String[] args) {

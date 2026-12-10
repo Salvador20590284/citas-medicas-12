@@ -20,7 +20,7 @@ public record DatosPaciente(
         @Schema(description = "Estatura del paciente", example = "1.80 m.")
         String estatura,
 
-        @Schema(description = "IMC del paciente", example = "22.2 Peso normal")
+        @Schema(description = "IMC del paciente", example = "24.8 Peso normal")
         String imc,
 
         @Schema(description = "Teléfono del paciente", example = "1234567890")

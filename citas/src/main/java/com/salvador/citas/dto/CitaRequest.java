@@ -21,12 +21,10 @@ public record CitaRequest(
 
         @Schema(
                 description = "Fecha y hora programada para la cita. Debe ser una fecha y hora actual o futura",
-                example = "25/09/2026 18:30",
-                type = "string",
-                format = "date-time"
+                example = "25/12/2026 18:30",
+                type = "string"
         )
         @NotNull(message = "La fecha de la cita es requerida")
-        @FutureOrPresent(message = "La fecha de la cita debe ser futura")
         @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "dd/MM/yyyy HH:mm")
         LocalDateTime fechaCita,
 
@@ -38,6 +36,6 @@ public record CitaRequest(
         )
         @NotBlank(message = "Los síntomas son requeridos")
         @Size(min = 20, max = 500,
-                message = "La descripcion de los sintomas debe tener entre 20 y 500 caracteres")
+                message = "La descripción de los síntomas debe tener entre 20 y 500 caracteres")
         String sintomas
 ) {}
